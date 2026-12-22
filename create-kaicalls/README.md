@@ -56,7 +56,7 @@ Test it again any time with `npx create-kaicalls@latest --test my-app`.
 
 ## Connect a real phone line
 
-1. [Get an API key](https://www.kaicalls.com/dashboard/settings/api-keys?utm_source=npm&utm_medium=create). Give it `agents:read`.
+1. [Get an API key](https://www.kaicalls.com/dashboard/settings/api-keys?utm_source=npm&utm_medium=create). Give it `agents:read` and `webhooks:write`.
 2. Set `KAICALLS_API_KEY` in your terminal, then run `npx create-kaicalls@latest --check`. It only reads.
 3. Put your server on an HTTPS address and [subscribe it to `call.completed`](https://www.kaicalls.com/docs/api?utm_source=npm&utm_medium=create).
 4. Call your line from another phone and look for that call in your app.
