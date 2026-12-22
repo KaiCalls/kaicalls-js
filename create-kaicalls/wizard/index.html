@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KaiCalls • Developer setup</title><link rel="stylesheet" href="/style.css">
+<header><div class="wrap"><img src="/icon" alt="" width="40"><img src="/logo" width="118" alt="KaiCalls"><span>Developer setup</span><a href="https://www.kaicalls.com/docs/api/quickstart" target="_blank" rel="noreferrer">API guide ↗</a></div></header>
+<main class="wrap"><section class="hero"><div><small>LOCAL WORKSPACE</small><h1>What should Kai do?</h1><p>Choose a job. Try it with sample data before connecting a phone.</p></div><img src="/kai" alt="" width="146"></section>
+<div class="grid"><div><article><h2>1 &nbsp; Pick a workflow</h2><div id="goals"></div>
+<label for="stack">Backend</label><select id="stack"><option value="express">Node.js · Express</option><option value="nextjs">Next.js · Supabase</option><option value="fastapi">Python · FastAPI</option></select>
+<label for="tool">Coding assistant</label><select id="tool"><option>Codex</option><option>Claude Code</option><option>Cursor</option><option>Other</option></select>
+<label for="integration">Connect to</label><select id="integration"><option value="">My own app</option><option value="n8n">n8n</option><option value="hubspot">HubSpot</option><option value="gohighlevel">GoHighLevel</option><option value="wordpress">WordPress</option><option value="claude-code">Claude Code</option><option value="saas">Multi-tenant SaaS</option></select>
+</article><article><h2>2 &nbsp; Build your starter</h2><p id="hint"></p><button class="primary" id="demo">Run local test</button><p role="status" id="result"></p>
+<p>Create a kaicalls-starter folder where you launched the wizard. This also runs the offline test.</p>
+<button class="primary" id="create">Create starter</button><p role="status" id="created"></p>
+<details><summary>Or use the terminal</summary><pre id="cmd"></pre><button id="copyCmd">Copy command</button></details>
+<h3 id="assistant"></h3><p id="connect"></p><details><summary>Review the setup prompt</summary><pre id="prompt"></pre></details><button id="copy">Copy setup prompt</button><p id="notice" role="status"></p>
+</article></div>
+<aside><article><h2>3 &nbsp; Check your installation</h2><p>Local tests use fictional calls. Check your account separately with a scoped server key.</p><button id="inspect">Run read-only checks</button><p id="msg" role="status"></p><div id="checks"></div>
+<p>Open a step for its test and a repair prompt. Manual checks stay unverified until you confirm them.</p><button id="clear">Reset checks</button></article>
+<article><h2>4 &nbsp; Hand it over</h2><p id="final"></p><button id="report">Save checklist</button><p><a href="https://www.kaicalls.com/help/getting-started" target="_blank" rel="noreferrer">Phone setup ↗</a> &nbsp; <a href="https://www.kaicalls.com/docs/api/partner-onboarding" target="_blank" rel="noreferrer">Partner guide ↗</a></p></article></aside></div></main><script type="module" src="/app.js"></script></html>

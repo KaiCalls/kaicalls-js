@@ -1,0 +1,62 @@
+{
+  "name": "create-kaicalls",
+  "version": "0.1.1",
+  "description": "Start a phone app in one command. Creates an Express, Next.js or FastAPI project that receives signed KaiCalls call events, and tests it.",
+  "type": "module",
+  "bin": {
+    "create-kaicalls": "./cli.mjs"
+  },
+  "engines": {
+    "node": ">=20.18"
+  },
+  "files": [
+    "cli.mjs",
+    "cli.test.mjs",
+    "README.md",
+    "templates/",
+    "integrations/",
+    "wizard/",
+    "!**/.env",
+    "!**/.env.*",
+    "**/.env.example",
+    "!**/inbox/**",
+    "!**/.next/**",
+    "!**/.venv/**",
+    "!**/__pycache__/**",
+    "!**/*.sqlite*",
+    "!**/*.db"
+  ],
+  "scripts": {
+    "start": "node cli.mjs --wizard",
+    "test": "node --test cli.test.mjs integrations/check.test.mjs wizard/check.test.mjs"
+  },
+  "homepage": "https://www.kaicalls.com/developers",
+  "license": "MIT",
+  "author": "KaiCalls",
+  "keywords": [
+    "kaicalls",
+    "create",
+    "starter",
+    "template",
+    "webhooks",
+    "phone-calls",
+    "telephony",
+    "voice",
+    "express",
+    "nextjs",
+    "fastapi",
+    "cli"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KaiCalls/kaicalls-js.git",
+    "directory": "create-kaicalls"
+  },
+  "bugs": {
+    "url": "https://github.com/KaiCalls/kaicalls-js/issues"
+  }
+}
