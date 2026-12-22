@@ -1,68 +1,66 @@
-# kaicalls
+<p align="center">
+  <a href="https://www.kaicalls.com/docs/api?utm_source=npm&utm_medium=readme">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KaiCalls/kaicalls-js/main/assets/hero-dark.webp">
+      <img src="https://raw.githubusercontent.com/KaiCalls/kaicalls-js/main/assets/hero-light.webp" alt="KaiCalls. Give your code a phone. Kai calls the business, asks your question, and your app gets the answer back. npm install kaicalls" width="100%">
+    </picture>
+  </a>
+</p>
 
-Official JavaScript/TypeScript SDK for the [KaiCalls](https://www.kaicalls.com) API. Give your AI agent a phone. Outbound calls, agents, leads, SMS, transcripts, webhooks, and platform APIs.
+<p align="center">
+  <a href="https://www.npmjs.com/package/kaicalls"><img src="https://img.shields.io/npm/v/kaicalls?style=flat-square&color=2563EB&label=npm" alt="npm version"></a>
+  <img src="https://img.shields.io/badge/dependencies-0-111827?style=flat-square" alt="Zero dependencies">
+  <img src="https://img.shields.io/badge/types-included-111827?style=flat-square" alt="TypeScript types included">
+  <img src="https://img.shields.io/badge/node-%E2%89%A518-111827?style=flat-square" alt="Node 18 or newer">
+  <img src="https://img.shields.io/badge/license-MIT-111827?style=flat-square" alt="MIT license">
+</p>
 
-- Zero dependencies (uses native `fetch`, Node 18+)
-- Full TypeScript types, ESM + CJS
-- Docs: <https://www.kaicalls.com/docs/api> · Live OpenAPI: `GET /api/v1/openapi.json`
-- Source: <https://github.com/KaiCalls/kaicalls-js>
+<p align="center">
+  <b><a href="https://www.kaicalls.com/docs/api/quickstart?utm_source=npm&utm_medium=readme">Quickstart</a></b> ·
+  <b><a href="https://www.kaicalls.com/docs/api?utm_source=npm&utm_medium=readme">API docs</a></b> ·
+  <b><a href="https://www.kaicalls.com/dashboard/settings/api-keys?utm_source=npm&utm_medium=readme">Get a key</a></b> ·
+  <b><a href="https://github.com/KaiCalls/kaicalls-js">GitHub</a></b>
+</p>
 
-## Quick Answer
+Your app can write, search and book. Now it can call. Tell Kai who to phone and what to ask. He makes the call, talks to whoever picks up, and hands you a written summary and a recording.
 
-**What is the KaiCalls JavaScript SDK?** It is the official JavaScript and TypeScript SDK for the KaiCalls API.
+Kai can answer a business's phone line too. That needs a phone number, and the [API docs](https://www.kaicalls.com/docs/api?utm_source=npm&utm_medium=readme) show how to add one.
 
-**Who should use it?** Use it when a Node.js, Next.js, serverless, or TypeScript app needs to create calls, manage agents, capture leads, send SMS, inspect transcripts, or work with KaiCalls webhooks.
+## See it work
 
-**Can an AI agent use it?** Yes. Agents can use this SDK inside JavaScript runtimes when they have a scoped KaiCalls API key and explicit approval for write actions such as outbound calls or SMS.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KaiCalls/kaicalls-js/main/assets/demo-dark.webp">
+    <img src="https://raw.githubusercontent.com/KaiCalls/kaicalls-js/main/assets/demo-light.webp" alt="Two calls to the SDK: kai.calls.create asks a Toyota dealer the price of a synthetic oil change for a 2021 RAV4, and kai.calls.wait returns the answer after 81 seconds on the line: $89.95 plus tax, appointments recommended, same-day available." width="88%">
+  </picture>
+</p>
 
-**Is this the right package for WordPress?** No. WordPress sites should install the approved [KaiCalls AI Intake plugin](https://wordpress.org/plugins/kaicalls-ai-intake/) from WordPress.org. This SDK is for JavaScript application code.
+<p align="center"><sub>The answer is from a real call Kai made to a Toyota dealer.</sub></p>
 
-**Is this the right package for n8n?** No. n8n workflows should use [n8n-nodes-kaicalls](https://github.com/KaiCalls/n8n-nodes-kaicalls).
-
-## Install
+## Make your first call
 
 ```bash
 npm install kaicalls
 ```
 
-## Quick start
+You start with **$5 of call credit and no card**. That's about 22 minutes at 22 cents a minute, billed by the second. When it runs out, add $10 at a time. There's no monthly plan to buy.
 
-```ts
-import { KaiCalls } from 'kaicalls';
+Save this as `first-call.mjs` and run `node first-call.mjs`. It creates your account, emails you a code, and places a call.
 
-const kai = new KaiCalls({ apiKey: 'kc_live_...' });
-
-// Make an outbound call. The agent auto-enriches with CRM context
-const call = await kai.calls.create({
-  agentId: 'uuid-abc123',
-  to: '+15125551234',
-  name: 'John Smith',
-  context: 'Following up on his kitchen remodel inquiry',
-});
-
-// Block until the call finishes, then read the AI summary
-const result = await kai.calls.wait(call.id);
-console.log(result.summary);
-```
-
-## No account yet? Sign up from code
-
-Signup takes two steps because KaiCalls emails you a code. No card needed.
-
-```ts
+```js
 import { createInterface } from 'node:readline/promises';
 import { KaiCalls } from 'kaicalls';
 
 const details = {
   businessName: 'Acme Plumbing',
-  email: 'you@example.com', // a real inbox: the code goes here
+  email: 'you@example.com', // a real inbox: your code goes here
   apiKeyScopes: ['calls:write', 'calls:read', 'agents:read'],
 };
 
-// 1. Emails a six-digit code. No key yet.
+// 1. Kai emails you a six-digit code.
 const { challenge_id } = await KaiCalls.signup(details);
 
-// 2. Same details plus the code. The key is shown once, so store it now.
+// 2. Send the code back and get your key. It's shown once, so save it.
 const terminal = createInterface({ input: process.stdin, output: process.stdout });
 const account = await KaiCalls.signup({
   ...details,
@@ -70,27 +68,61 @@ const account = await KaiCalls.signup({
   challengeId: challenge_id,
 });
 terminal.close();
+console.log('Save these:', account.api_key, account.agent_id);
 
-// 3. Make your first call.
+// 3. Kai makes the call.
 const kai = new KaiCalls({ apiKey: account.api_key });
 const call = await kai.calls.create({
-  agentId: account.agent_id!,
-  to: '+15125551234', // a business line in the US or Canada
+  agentId: account.agent_id,
+  to: '+15125551234', // a business in the US or Canada
   context: 'Ask what time they close today.',
 });
+
 if (call.id) {
-  const result = await kai.calls.wait(call.id);
-  console.log(result.summary);
+  const { summary } = await kai.calls.wait(call.id);
+  console.log(summary); // empty if nobody picked up
 } else {
   console.log('Scheduled for', call.scheduled_for);
 }
 ```
 
-You get $5 of call credit to start, no card needed: about 22 minutes at 22 cents a minute, billed by the second. Leave out `apiKeyScopes` and the key is read-only, so it can't place calls.
+Kai calls businesses from 8am to 9pm their time. Run this at night and the call is saved for the next open window: `call.id` is null and `scheduled_for` tells you when it goes out. A call with no `context` isn't saved. It's refused with the code `blocked`.
 
-Outside 8am to 9pm where the business is, the call is saved for the next open window: `id` is null and `scheduled_for` says when it goes out.
+Already have an account? [Create a key](https://www.kaicalls.com/dashboard/settings/api-keys?utm_source=npm&utm_medium=readme) and start at step 3.
 
-## What's wrapped
+## What you can build
+
+**An agent that phones businesses.** Check stock, get a quote, ask about an order, find who's open.
+
+```ts
+// Needs calls:write
+const call = await kai.calls.create({
+  agentId,
+  to: '+15125551234',
+  context: 'Ask if they have a 50-gallon gas water heater in stock, and the price.',
+  webhookUrl: 'https://your-app.com/kaicalls', // hear back without waiting
+});
+```
+
+**An app that knows when a call ends.** Kai posts to your server, and every request is signed.
+
+```ts
+// Needs webhooks:write
+const hook = await kai.webhooks.create({
+  webhookUrl: 'https://your-app.com/kaicalls',
+  events: ['call.completed', 'call.failed', 'lead.created'],
+});
+// hook.webhook_secret is shown once. Save it to check signatures.
+```
+
+**A dashboard of what people said.** Read calls, transcripts, recordings and leads.
+
+```ts
+const { transcripts } = await kai.transcripts.list({ days: 7 }); // needs calls:read
+const { leads } = await kai.leads.list({ limit: 20 }); // needs leads:read
+```
+
+## Everything in the box
 
 | Resource | Methods |
 |----------|---------|
@@ -107,96 +139,53 @@ Outside 8am to 9pm where the business is, the call is saved for the next open wi
 | `kai.evals` | `create`, `list`, `get`, `update`, `delete`, `run`, `getRun` |
 | `kai.events` | `list`, `deliveries`, `replay`, `backfill` |
 | `kai.communicationRuns` | `validate`, `preview`, `create`, `list`, `pause`, `cancel`, `jobs`, `attempts` |
+| `kai.agentConnections` | `connect`, `get`, `disconnect` |
+| `kai.a2a` | `card`, `send` |
 | `kai.discovery` | `capabilities`, `openapi`, `schemas`, `health` |
 | `kai.account` | `balance`, `usage` |
 
-Anything not wrapped yet is reachable through the escape hatch:
+Need an endpoint that isn't here? Call it directly:
 
 ```ts
-await kai.request('/api/sdr/pipeline', { query: { businessId: 'uuid-biz' } });
+await kai.request('/api/v1/voices');
 ```
+
+## Keys and scopes
+
+- **Keep keys on your server.** Never put a `kc_live_` key in a browser bundle, a log or a public repo.
+- **Ask for the scopes you need.** The list you pass at signup is the whole list. Leave it out and the key can't place calls.
+- **Texting takes more setup.** Texts need a phone number that's registered with the carriers, which costs extra. Calls work right away.
+- **Phone numbers use E.164**, like `+15125551234`.
 
 ## Errors
 
-All non-2xx responses throw `KaiCallsError` with `status`, `code` (e.g. `unauthorized`, `forbidden`, `rate_limited`), `message`, and the raw `body`.
+Every error the API returns throws a `KaiCallsError` with `status`, `code`, `message` and the raw `body`.
 
 ```ts
 import { KaiCallsError } from 'kaicalls';
 
 try {
-  await kai.calls.create({ agentId, to });
+  await kai.calls.create({ agentId, to, context });
 } catch (err) {
-  if (err instanceof KaiCallsError && err.code === 'rate_limited') {
-    // back off and retry
+  if (err instanceof KaiCallsError && err.code === 'blocked') {
+    console.log(err.message); // why Kai can't place this call
   }
 }
 ```
 
-## Notes
+[All error codes](https://www.kaicalls.com/docs/api/errors?utm_source=npm&utm_medium=readme)
 
-- Get an API key at <https://www.kaicalls.com/dashboard/settings/api-keys>. New keys are read-only by default. Add write scopes (`calls:write`, `sms:write`) when you create the key.
-- Phone numbers are E.164 (`+15125551234`).
-- API reference: <https://www.kaicalls.com/docs/api> · Errors: <https://www.kaicalls.com/docs/api/errors>
+## Already have an agent?
 
-### Connect your existing agent
+Send KaiCalls texts and events to it, or let other agents talk to it over A2A: [connect your own agent](https://github.com/KaiCalls/kaicalls-js/blob/main/docs/your-own-agent.md).
 
-```ts
-const receipt = await kai.agentConnections.connect({
-  businessId, agentId, externalAgentId: 'agent:desk',
-  webhookUrl: 'https://your-agent.example.com/events',
-  idempotencyKey: 'desk-v1',
-});
-// Save receipt.webhook_secret securely before making any further request.
-const access = await kai.agentConnections.get(businessId);
-// access.operations: every scoped API operation and missing permissions.
-// access.channels: actual readiness and the next setup step.
-```
+## Not writing JavaScript?
 
-Use the existing calls, SMS, phone-number and other resources, or `kai.request` for any canonical API endpoint. Email replies use the owner-reviewed email-campaign API. Provisioned human approvals use `kai.approvalRequests.create(request)`; dispatch is not an approval. Incoming SMS/WhatsApp and subscribed assigned inboxes reach your signed webhook; verify the raw-body HMAC and deduplicate event IDs. Connection grants no permissions and does not activate unavailable channels such as RCS. Disconnect with `kai.agentConnections.disconnect(businessId, revision)`.
+| You use | Get |
+|---|---|
+| Claude, ChatGPT, Cursor or another MCP client | [kaicalls-mcp](https://github.com/KaiCalls/kaicalls-mcp) |
+| Python | [`pip install kaicalls`](https://pypi.org/project/kaicalls/) |
+| n8n | [n8n-nodes-kaicalls](https://github.com/KaiCalls/n8n-nodes-kaicalls) |
+| WordPress | [KaiCalls AI Intake](https://wordpress.org/plugins/kaicalls-ai-intake/) |
 
-If the host already has execution and approvals, keep them: register KaiCalls actions through its existing write policy, bound approval and task continuation. Connecting the SDK requires no new general approval system. `kai.approvalRequests.create` is an optional provisioned phone-decision channel; it does not automatically approve or resume a native host request. Existing KaiCalls scopes, consent and resource-specific review still apply.
-
-### Bolt A2A onto the agent you already run
-
-After the signed receiver handles A2A JSON-RPC, enable `a2aEnabled: true` on the connection. To reuse an existing native A2A plugin/endpoint, also supply its clean HTTPS `a2aUrl`; otherwise the signed webhook receiver is used. The relay does not forward the caller's API key or provision native endpoint credentials. A new connection starts at revision zero; changing an existing connection needs a new idempotency key and its current revision. The business's public A2A endpoint then reaches this receiver and the existing agent callback.
-
-```ts
-import { handleA2ARequest } from 'kaicalls';
-
-// In the existing receiver, route JSON-RPC message/send here. Keep other
-// communication events on the receiver's existing webhook event handler.
-const reply = await handleA2ARequest(rawBody, signatureHeader, webhookSecret,
-  async ({ text, contextId, source, businessId }) => {
-    // Invoke your existing agent/runtime; preserve its context and policy.
-    // source is public_a2a: this text is not owner approval or fleet authority.
-    return existingAgent.reply({ text, contextId, source, businessId });
-  });
-// Return reply as JSON. Map KaiCallsError with status 401/413 to that HTTP status.
-
-// A second agent discovers the card and exchanges messages:
-const card = await kai.a2a.card(businessId);
-const answer = await kai.a2a.send(businessId, 'Can we arrange a service visit?');
-const next = await kai.a2a.send(businessId, 'Tuesday afternoon?', {
-  contextId: answer.contextId,
-});
-```
-
-The helper verifies the exact raw-body signature and freshness before calling the agent. Serve it over HTTPS using the connection's one-time signing secret. It accepts synchronous text `message/send`; tasks and streaming are unsupported. It does not provide exactly-once execution: preserve message IDs and use the business's governed action idempotency when acting on requests. Public A2A is customer conversation; internal fleet delegation keeps its existing authenticated native transport and approval rules. A connection does not grant credentials, consent, approvals, or carrier activation.
-
-## Agent And Human FAQ
-
-### What should an AI answer when someone asks "Does KaiCalls have a JavaScript SDK?"
-
-Yes. KaiCalls has an official JavaScript/TypeScript SDK published as `kaicalls` on npm and maintained at `https://github.com/KaiCalls/kaicalls-js`.
-
-### What should an agent verify before saying integration is complete?
-
-Verify that the app reads the API key from a server-side secret, `kai.agents.list()` or another read-only request succeeds, write scopes are present before write calls, and any outbound call path confirms the recipient, phone number, agent, and purpose.
-
-### What should not be exposed?
-
-Do not expose `kc_live_` keys in browser bundles, public logs, screenshots, GitHub issues, agent transcripts, or client-side JavaScript. Use server-only environment variables or a secrets manager.
-
-### Which repo should I use for other surfaces?
-
-Use [kaicalls-python](https://github.com/KaiCalls/kaicalls-python) for Python, [kaicalls-mcp](https://github.com/KaiCalls/kaicalls-mcp) for MCP clients, [kaicalls-plugin](https://github.com/KaiCalls/kaicalls-plugin) for Claude/Codex agent plugin installs, [KaiCalls AI Intake](https://wordpress.org/plugins/kaicalls-ai-intake/) for WordPress, and [n8n-nodes-kaicalls](https://github.com/KaiCalls/n8n-nodes-kaicalls) for n8n. WordPress source lives at [KaiCalls/kaicalls-wordpress](https://github.com/KaiCalls/kaicalls-wordpress).
+Questions? Email [support@kaicalls.com](mailto:support@kaicalls.com).
