@@ -7,12 +7,16 @@ name: Publish to npm
 #
 # Runs when a version change lands on main, or by hand from the Actions tab.
 # A version that is already on npm is skipped.
+#
+# create-kaicalls publishes the same way. npm only lets a package trust a
+# workflow once it exists, so its first version is published by hand.
 
 on:
   push:
     branches: [main]
     paths:
       - package.json
+      - create-kaicalls/package.json
   workflow_dispatch:
 
 concurrency:
@@ -40,6 +44,18 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           if npm view "kaicalls@$VERSION" version >/dev/null 2>&1; then
             echo "kaicalls@$VERSION is already on npm. Nothing to publish."
-            exit 0
+          else
+            npm publish --access public
           fi
-          npm publish --access public
+      - name: Publish create-kaicalls
+        working-directory: create-kaicalls
+        run: |
+          npm test
+          VERSION=$(node -p "require('./package.json').version")
+          if ! npm view create-kaicalls version >/dev/null 2>&1; then
+            echo "create-kaicalls is not on npm yet. Publish its first version by hand."
+          elif npm view "create-kaicalls@$VERSION" version >/dev/null 2>&1; then
+            echo "create-kaicalls@$VERSION is already on npm. Nothing to publish."
+          else
+            npm publish --access public
+          fi

@@ -1,0 +1,12 @@
+{
+  "name": "kai-express-inbox",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "test": "node demo.mjs"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

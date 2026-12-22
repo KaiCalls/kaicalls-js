@@ -1,0 +1,76 @@
+{
+  "name": "KaiCalls • Check the last five calls",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Check manually",
+      "id": "00000000-0000-4000-8000-000000000000",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Read recent calls",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "url": "https://www.kaicalls.com/api/v1/calls?limit=5",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      }
+    },
+    {
+      "name": "Keep only receipt",
+      "id": "00000000-0000-4000-8000-000000000002",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const page = $input.first().json;\nif (!Array.isArray(page.calls)) throw Error('Expected a KaiCalls calls array');\nconst calls = page.calls.filter(c => c.direction === 'inbound' && c.status === 'ended');\nif (!calls.length) throw Error('No ended inbound calls in last five. Check business and test line.');\nreturn calls.map(c => {\n  if (typeof c.id !== 'string' || c.id.length < 8 || !Number.isFinite(Date.parse(c.created_at))) throw Error('Unexpected call record');\n  return {json:{suffix:c.id.slice(-6),time:c.created_at}};\n});"
+      }
+    }
+  ],
+  "connections": {
+    "Check manually": {
+      "main": [
+        [
+          {
+            "node": "Read recent calls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read recent calls": {
+      "main": [
+        [
+          {
+            "node": "Keep only receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

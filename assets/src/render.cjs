@@ -6,7 +6,7 @@ const { pathToFileURL } = require('node:url');
 
 (async () => {
   const browser = await chromium.launch();
-  for (const [name, width] of [['hero', 1280], ['demo', 1100]]) {
+  for (const [name, width] of [['hero', 1280], ['demo', 1100], ['create-hero', 1280]]) {
     for (const theme of ['light', 'dark']) {
       const page = await browser.newPage({ viewport: { width, height: 600 }, deviceScaleFactor: 2 });
       await page.goto(pathToFileURL(path.join(__dirname, `${name}.html`)).href, { waitUntil: 'networkidle' });
