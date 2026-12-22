@@ -1,6 +1,6 @@
 {
   "name": "kaicalls",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "description": "Official KaiCalls SDK — give your AI agent a phone. Outbound calls, agents, leads, SMS, transcripts, and webhooks.",
   "keywords": [
     "kaicalls",
@@ -9,7 +9,6 @@
     "phone",
     "calls",
     "sms",
-    "vapi",
     "receptionist"
   ],
   "homepage": "https://www.kaicalls.com/docs/api",
@@ -39,7 +38,7 @@
   ],
   "scripts": {
     "build": "tsup src/index.ts --format esm,cjs --dts --clean",
-    "test": "npm run build && node --test test/sdk.test.mjs",
+    "test": "npm run build && node --test test/*.test.mjs",
     "prepublishOnly": "npm run build"
   },
   "devDependencies": {

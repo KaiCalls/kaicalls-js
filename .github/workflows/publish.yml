@@ -1,0 +1,45 @@
+name: Publish to npm
+
+# Publishes `kaicalls` with npm trusted publishing: npm trusts this repository
+# and this file name, so there is no token to store or expire. Set up at
+# npmjs.com/package/kaicalls/access (GitHub Actions, KaiCalls/kaicalls-js,
+# publish.yml, npm publish allowed).
+#
+# Runs when a version change lands on main, or by hand from the Actions tab.
+# A version that is already on npm is skipped.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - package.json
+  workflow_dispatch:
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci --no-fund --no-audit
+      - name: Build and test
+        run: npm test
+      - name: Publish
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "kaicalls@$VERSION" version >/dev/null 2>&1; then
+            echo "kaicalls@$VERSION is already on npm. Nothing to publish."
+            exit 0
+          fi
+          npm publish --access public

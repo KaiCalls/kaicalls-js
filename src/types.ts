@@ -2,7 +2,7 @@
 // its documented fields plus an index signature so new server fields never
 // break consumers.
 
-export interface Call {
+interface CallFields {
   id: string;
   conversation_id?: string | null;
   status: string;
@@ -16,6 +16,22 @@ export interface Call {
   recording_url?: string | null;
   quality_dimensions?: Record<string, unknown> | null;
   created_at?: string;
+}
+
+export interface Call extends CallFields {
+  [key: string]: unknown;
+}
+
+/**
+ * What `calls.create` returns. `id` is null when the call was saved for the
+ * next calling window instead of placed: `status` is then `scheduled` and
+ * `scheduled_for` says when it goes out.
+ */
+export interface CallStart extends Omit<CallFields, 'id'> {
+  id: string | null;
+  scheduled_for?: string;
+  timezone?: string;
+  message?: string;
   [key: string]: unknown;
 }
 
@@ -69,7 +85,11 @@ export interface PhoneNumber {
   phone_number: string;
   agent_id?: string | null;
   business_id?: string | null;
+  /** Legacy identifier heuristics; use capability_status for evidence qualification. */
   capabilities?: Record<string, boolean>;
+  provider?: string | null;
+  capability_status?: Record<string, 'configured_unverified' | 'blocked' | 'unknown'>;
+  capability_evidence?: { source: 'registry_configuration'; runtime_verified: false };
   compliance?: Record<string, unknown>;
   [key: string]: unknown;
 }
@@ -119,13 +139,22 @@ export interface Paginated<TKey extends string, TItem> {
   [key: string]: unknown;
 }
 
+/** Step 1 of signup: a code was emailed. There is no API key until it is verified. */
+export interface SignupChallenge {
+  status: 'otp_sent';
+  challenge_id: string;
+  expires_in_seconds: number;
+}
+
+/** Step 2 of signup: the account and its one-time `api_key`. */
 export interface SignupResult {
+  status?: string;
   api_key: string;
   business_id: string;
   agent_id: string | null;
   phone_number: string | null;
   dashboard_url?: string;
-  trial_ends_at?: string;
+  trial_ends_at?: string | null;
   provisioning_deferred?: boolean;
   payment_capture?: string;
   checkout_url?: string;
