@@ -122,6 +122,14 @@ const { transcripts } = await kai.transcripts.list({ days: 7 }); // needs calls:
 const { leads } = await kai.leads.list({ limit: 20 }); // needs leads:read
 ```
 
+## Start from a template
+
+```bash
+npm create kaicalls@latest
+```
+
+You get a working Express, Next.js or FastAPI project that hears about every call Kai finishes. [See the starter](https://www.npmjs.com/package/create-kaicalls).
+
 ## Everything in the box
 
 | Resource | Methods |
