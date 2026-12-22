@@ -2,10 +2,12 @@ import { HttpClient, KaiCallsError } from './client.js';
 import type {
   Agent,
   Call,
+  CallStart,
   EvalRun,
   EvalScenario,
   Lead,
   PhoneNumber,
+  SignupChallenge,
   SignupResult,
   Transcript,
   WebhookSubscription,
@@ -42,8 +44,8 @@ export class CallsResource {
     leadId?: string;
     webhookUrl?: string;
     maxDuration?: number;
-  }): Promise<Call> {
-    return this.http.request<Call>('/api/v1/calls', {
+  }): Promise<CallStart> {
+    return this.http.request<CallStart>('/api/v1/calls', {
       method: 'POST',
       body: compact({
         agent_id: params.agentId,
@@ -83,15 +85,35 @@ export class CallsResource {
   /**
    * Poll a call until it leaves an active status (queued/ringing/in-progress)
    * or `timeoutMs` elapses. Returns the final call record.
+   *
+   * The summary and duration arrive a few seconds after the call ends, so this
+   * keeps polling for up to `resultTimeoutMs` (default 30s) to return them. A
+   * call that never connected may still have neither.
    */
-  async wait(id: string, options: { intervalMs?: number; timeoutMs?: number } = {}): Promise<Call> {
+  async wait(
+    id: string | null | undefined,
+    options: { intervalMs?: number; timeoutMs?: number; resultTimeoutMs?: number } = {},
+  ): Promise<Call> {
+    if (!id) {
+      throw new KaiCallsError(
+        0,
+        'call_not_placed',
+        'This call has no id yet, so there is nothing to wait for. If its status is "scheduled", it goes out at scheduled_for.',
+        null,
+      );
+    }
     const intervalMs = options.intervalMs ?? 3_000;
+    const resultTimeoutMs = options.resultTimeoutMs ?? 30_000;
     const timeoutMs = options.timeoutMs ?? 10 * 60_000;
     const deadline = Date.now() + timeoutMs;
+    let resultDeadline: number | undefined;
     for (;;) {
       const call = await this.get(id);
-      if (!ACTIVE_CALL_STATUSES.has(String(call.status))) return call;
-      if (Date.now() >= deadline) {
+      if (!ACTIVE_CALL_STATUSES.has(String(call.status))) {
+        resultDeadline ??= Math.min(deadline, Date.now() + resultTimeoutMs);
+        const hasResult = call.summary != null || call.duration != null;
+        if (hasResult || Date.now() >= resultDeadline) return call;
+      } else if (Date.now() >= deadline) {
         throw new KaiCallsError(
           0,
           'wait_timeout',
@@ -601,7 +623,7 @@ export class AnalyticsResource {
 export class EvalsResource {
   constructor(private readonly http: HttpClient) {}
 
-  /** Create an eval scenario (mirrored to Vapi). Requires evals:write. */
+  /** Create an eval scenario (mirrored to the voice agent). Requires evals:write. */
   create(params: {
     agentId: string;
     businessId: string;
@@ -641,7 +663,7 @@ export class EvalsResource {
     return this.http.request('/api/v1/evals', { method: 'PATCH', body: compact(params) });
   }
 
-  /** Delete an eval (local + Vapi mirror). Requires evals:write. */
+  /** Delete an eval (here and on the voice agent). Requires evals:write. */
   delete(id: string): Promise<Record<string, unknown>> {
     return this.http.request('/api/v1/evals', { method: 'DELETE', query: { id } });
   }
@@ -896,21 +918,67 @@ export class AccountResource {
   }
 }
 
+export interface SignupParams {
+  businessName: string;
+  /** Must be a real inbox: KaiCalls emails a six-digit code to it. */
+  email: string;
+  businessType?: string;
+  city?: string;
+  state?: string;
+  website?: string;
+  phoneForwardTo?: string;
+  /**
+   * What the new key may do. Omit for a read-only key. To place calls, include
+   * `calls:write`. Send the same list on both steps. Not accepted with
+   * `activationMode: 'payment'`.
+   */
+  apiKeyScopes?: string[];
+  /**
+   * `otp` (default) needs no card. `payment` also returns a `checkout_url` for
+   * the plan in `planId`.
+   */
+  activationMode?: 'otp' | 'payment';
+  /** Only used with `activationMode: 'payment'`. */
+  planId?: string;
+}
+
+/** The emailed code, plus the `challenge_id` the first step returned. */
+export interface SignupVerification {
+  otpCode: string;
+  challengeId: string;
+}
+
+export interface SignupOptions {
+  baseUrl?: string;
+  fetch?: typeof fetch;
+}
+
 /**
- * Create a brand-new KaiCalls account (no API key required; 5/hour/IP).
- * Returns the new account's API key — store it securely.
+ * Create a brand-new KaiCalls account. No API key required. Two steps:
+ *
+ * 1. Call with the account details. KaiCalls emails the owner a six-digit code
+ *    and this returns `{ status: 'otp_sent', challenge_id }`. No key yet.
+ * 2. Call again with the same details plus `otpCode` and `challengeId`. This
+ *    returns the account with its `api_key`, shown once. Store it securely.
  */
+export function signup(
+  params: SignupParams & SignupVerification,
+  options?: SignupOptions,
+): Promise<SignupResult>;
+export function signup(params: SignupParams, options?: SignupOptions): Promise<SignupChallenge>;
 export async function signup(
-  params: {
-    businessName: string;
-    email: string;
-    businessType?: string;
-    website?: string;
-    phoneForwardTo?: string;
-    planId?: string;
-  },
-  options: { baseUrl?: string; fetch?: typeof fetch } = {},
-): Promise<SignupResult> {
+  params: SignupParams & Partial<SignupVerification>,
+  options: SignupOptions = {},
+): Promise<SignupChallenge | SignupResult> {
+  if (Boolean(params.otpCode) !== Boolean(params.challengeId)) {
+    // The API treats half a pair as a new signup and emails another code.
+    throw new KaiCallsError(
+      0,
+      'validation_error',
+      'otpCode and challengeId must be sent together',
+      null,
+    );
+  }
   const baseUrl = (options.baseUrl ?? 'https://www.kaicalls.com').replace(/\/+$/, '');
   const fetchImpl = options.fetch ?? fetch;
   const response = await fetchImpl(`${baseUrl}/api/v1/signup`, {
@@ -921,13 +989,19 @@ export async function signup(
         business_name: params.businessName,
         email: params.email,
         business_type: params.businessType,
+        city: params.city,
+        state: params.state,
         website: params.website,
         phone_forward_to: params.phoneForwardTo,
+        api_key_scopes: params.apiKeyScopes,
+        activation_mode: params.activationMode,
         plan_id: params.planId,
+        otp_code: params.otpCode,
+        challenge_id: params.challengeId,
       }),
     ),
   });
-  const data = (await response.json()) as SignupResult & {
+  const data = (await response.json()) as (SignupChallenge | SignupResult) & {
     error?: { code: string; message: string };
   };
   if (!response.ok) {

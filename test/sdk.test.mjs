@@ -20,6 +20,60 @@ test('requires an api key', () => {
   assert.throws(() => new KaiCalls({ apiKey: '' }), /apiKey is required/);
 });
 
+test('external agent connection preserves the one-time secret and discovers all API access separately', async () => {
+  const fetchImpl = mockFetch((url, init) => ({
+    body:
+      init.method === 'POST'
+        ? {
+            connection: { business_id: 'business-1', revision: 1 },
+            replayed: false,
+            webhook_secret: 'store-me',
+          }
+        : {
+            operations: [
+              {
+                method: 'POST',
+                path: '/api/v1/calls',
+                credential_authorized: false,
+                missing_scopes: ['calls:write'],
+              },
+            ],
+            channels: [],
+          },
+  }));
+  const kai = new KaiCalls({ apiKey: 'kc_live_test', fetch: fetchImpl });
+  const receipt = await kai.agentConnections.connect({
+    businessId: 'business-1',
+    agentId: 'agent-1',
+    externalAgentId: 'agent:desk',
+    webhookUrl: 'https://agent.example.com/events',
+    idempotencyKey: 'connect-1',
+  });
+  assert.equal(receipt.webhook_secret, 'store-me');
+  assert.equal(fetchImpl.calls.length, 1);
+  assert.equal(fetchImpl.calls[0].init.headers['Idempotency-Key'], 'connect-1');
+  assert.deepEqual(JSON.parse(fetchImpl.calls[0].init.body), {
+    business_id: 'business-1',
+    agent_id: 'agent-1',
+    external_agent_id: 'agent:desk',
+    webhook_url: 'https://agent.example.com/events',
+    expected_revision: 0,
+    external_reply_timeout_seconds: null,
+  });
+  const discovery = await kai.agentConnections.get('business-1');
+  assert.deepEqual(discovery.operations[0].missing_scopes, ['calls:write']);
+  assert.equal(
+    fetchImpl.calls[1].url,
+    'https://www.kaicalls.com/api/v1/agent-connections?business_id=business-1',
+  );
+  await kai.agentConnections.disconnect('business-1', 1);
+  assert.equal(fetchImpl.calls[2].init.method, 'DELETE');
+  assert.deepEqual(JSON.parse(fetchImpl.calls[2].init.body), {
+    business_id: 'business-1',
+    expected_revision: 1,
+  });
+});
+
 test('calls.create maps camelCase params to snake_case and posts', async () => {
   const fetchImpl = mockFetch(() => ({
     status: 201,
@@ -70,6 +124,24 @@ test('calls.wait polls until a terminal status', async () => {
   assert.equal(result.status, 'ended');
   assert.equal(result.summary, 'done');
   assert.equal(n, 3);
+});
+
+test('calls.wait keeps polling an ended call until its result is written', async () => {
+  let n = 0;
+  const fetchImpl = mockFetch(() => {
+    n += 1;
+    const result = n < 3 ? { summary: null, duration: null } : { summary: 'done', duration: 51 };
+    return { body: { id: 'call-1', status: 'ended', ...result } };
+  });
+  const kai = new KaiCalls({ apiKey: 'kc_live_test', fetch: fetchImpl });
+  assert.equal((await kai.calls.wait('call-1', { intervalMs: 1 })).summary, 'done');
+});
+
+test('calls.wait returns an ended call with no result once the result wait is over', async () => {
+  const fetchImpl = mockFetch(() => ({ body: { id: 'call-1', status: 'ended', summary: null } }));
+  const kai = new KaiCalls({ apiKey: 'kc_live_test', fetch: fetchImpl });
+  const result = await kai.calls.wait('call-1', { intervalMs: 1, resultTimeoutMs: 5 });
+  assert.equal(result.status, 'ended');
 });
 
 test('agents.update sends only provided fields', async () => {
@@ -136,19 +208,71 @@ test('API errors raise KaiCallsError with code and status', async () => {
   );
 });
 
-test('signup works without an api key', async () => {
-  const fetchImpl = mockFetch(() => ({
-    status: 201,
-    body: { api_key: 'kc_live_new', business_id: 'biz-1', agent_id: null, phone_number: null },
-  }));
-  const result = await KaiCalls.signup(
-    { businessName: 'Smith Law', email: 'a@b.com', planId: 'starter' },
+test('signup emails a code first, then returns the key once the code is sent back', async () => {
+  const replies = [
+    { status: 200, body: { status: 'otp_sent', challenge_id: 'ch-1', expires_in_seconds: 600 } },
+    {
+      status: 200,
+      body: { status: 'preview_ready', api_key: 'kc_live_new', business_id: 'biz-1' },
+    },
+  ];
+  const fetchImpl = mockFetch(() => replies.shift());
+  const details = {
+    businessName: 'Smith Law',
+    email: 'a@b.com',
+    apiKeyScopes: ['agents:read', 'calls:read', 'calls:write'],
+  };
+  const started = await KaiCalls.signup(details, { fetch: fetchImpl });
+  assert.equal(started.status, 'otp_sent');
+  assert.equal(started.api_key, undefined);
+
+  const account = await KaiCalls.signup(
+    { ...details, otpCode: '123456', challengeId: started.challenge_id },
     { fetch: fetchImpl },
   );
-  assert.equal(result.api_key, 'kc_live_new');
-  const body = JSON.parse(fetchImpl.calls[0].init.body);
-  assert.deepEqual(body, { business_name: 'Smith Law', email: 'a@b.com', plan_id: 'starter' });
+  assert.equal(account.api_key, 'kc_live_new');
+
+  const sent = {
+    business_name: 'Smith Law',
+    email: 'a@b.com',
+    api_key_scopes: ['agents:read', 'calls:read', 'calls:write'],
+  };
+  assert.deepEqual(JSON.parse(fetchImpl.calls[0].init.body), sent);
+  assert.deepEqual(JSON.parse(fetchImpl.calls[1].init.body), {
+    ...sent,
+    otp_code: '123456',
+    challenge_id: 'ch-1',
+  });
   assert.equal(fetchImpl.calls[0].init.headers.Authorization, undefined);
+});
+
+test('signup with only half of the code pair fails before it emails another code', async () => {
+  const fetchImpl = mockFetch(() => ({ status: 200, body: {} }));
+  await assert.rejects(
+    KaiCalls.signup(
+      { businessName: 'Smith Law', email: 'a@b.com', otpCode: '123456' },
+      { fetch: fetchImpl },
+    ),
+    /must be sent together/,
+  );
+  assert.equal(fetchImpl.calls.length, 0);
+});
+
+test('signup in payment mode sends the plan', async () => {
+  const fetchImpl = mockFetch(() => ({
+    status: 200,
+    body: { status: 'otp_sent', challenge_id: 'ch-1', expires_in_seconds: 600 },
+  }));
+  await KaiCalls.signup(
+    { businessName: 'Smith Law', email: 'a@b.com', activationMode: 'payment', planId: 'plan-x' },
+    { fetch: fetchImpl },
+  );
+  assert.deepEqual(JSON.parse(fetchImpl.calls[0].init.body), {
+    business_name: 'Smith Law',
+    email: 'a@b.com',
+    activation_mode: 'payment',
+    plan_id: 'plan-x',
+  });
 });
 
 test('raw request escape hatch hits arbitrary paths', async () => {
@@ -159,4 +283,17 @@ test('raw request escape hatch hits arbitrary paths', async () => {
     fetchImpl.calls[0].url,
     'https://www.kaicalls.com/api/sdr/pipeline?businessId=biz-1',
   );
+});
+
+test('calls.wait refuses a scheduled call, which has no id yet', async () => {
+  let requests = 0;
+  const kai = new KaiCalls({
+    apiKey: 'kc_live_test',
+    fetch: async () => {
+      requests += 1;
+      return new Response('{}');
+    },
+  });
+  await assert.rejects(kai.calls.wait(null), { code: 'call_not_placed' });
+  assert.equal(requests, 0);
 });
