@@ -1,15 +1,23 @@
 {
   "name": "kaicalls",
-  "version": "0.4.0",
-  "description": "Official KaiCalls SDK — give your AI agent a phone. Outbound calls, agents, leads, SMS, transcripts, and webhooks.",
+  "version": "0.4.1",
+  "description": "Give your code a phone. Kai calls businesses, asks your question and returns the answer. Official KaiCalls SDK for calls, texts, transcripts, leads and webhooks.",
   "keywords": [
     "kaicalls",
-    "voice",
-    "ai",
     "phone",
-    "calls",
+    "phone-call",
+    "voice",
+    "voice-agent",
+    "ai-agent",
+    "ai",
+    "agents",
+    "outbound-calls",
+    "telephony",
     "sms",
-    "receptionist"
+    "transcripts",
+    "webhooks",
+    "typescript",
+    "sdk"
   ],
   "homepage": "https://www.kaicalls.com/docs/api",
   "bugs": {
